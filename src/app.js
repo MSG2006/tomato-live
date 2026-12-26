@@ -1,5 +1,13 @@
 const express = require("express");
 
+const evalRoutes = require("./modules/eval/eval.routes");
+
+const {
+    authenticate,
+    authorize
+} = require("./middleware/auth");
+
+
 const app = express();
 
 app.disable("x-powered-by");
@@ -35,6 +43,30 @@ app.get("/health", (req, res) => {
         timestamp: new Date().toISOString()
     });
 });
+
+// Evaluation routes
+app.use("/api/eval", evalRoutes);
+
+// Verify authenticated user
+app.get("/api/auth/me", authenticate, (req, res) => {
+    res.status(200).json({
+        success: true,
+        user: req.user
+    });
+});
+
+// Verify admin authorization
+app.get(
+    "/api/admin/check",
+    authenticate,
+    authorize("admin"),
+    (req, res) => {
+        res.status(200).json({
+            success: true,
+            message: "Admin access granted"
+        });
+    }
+);
 
 // Handle unknown endpoints
 app.use((req, res) => {
