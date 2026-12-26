@@ -304,33 +304,33 @@ async function updateOrderStatus(orderId, status, user) {
             );
         }
 
-        const updated = await client.query(
-            `UPDATE orders
-             SET status = $1,
-                 updated_at = NOW(),
+const updated = await client.query(
+    `UPDATE orders
+     SET status = $1::varchar,
+         updated_at = NOW(),
 
-                 ready_at = CASE
-                    WHEN $1 = 'READY'
-                    THEN NOW()
-                    ELSE ready_at
-                 END,
+         ready_at = CASE
+            WHEN $1::varchar = 'READY'
+            THEN NOW()
+            ELSE ready_at
+         END,
 
-                 picked_up_at = CASE
-                    WHEN $1 = 'PICKED_UP'
-                    THEN NOW()
-                    ELSE picked_up_at
-                 END,
+         picked_up_at = CASE
+            WHEN $1::varchar = 'PICKED_UP'
+            THEN NOW()
+            ELSE picked_up_at
+         END,
 
-                 delivered_at = CASE
-                    WHEN $1 = 'DELIVERED'
-                    THEN NOW()
-                    ELSE delivered_at
-                 END
+         delivered_at = CASE
+            WHEN $1::varchar = 'DELIVERED'
+            THEN NOW()
+            ELSE delivered_at
+         END
 
-             WHERE id = $2
-             RETURNING *`,
-            [status, orderId]
-        );
+     WHERE id = $2::uuid
+     RETURNING *`,
+    [status, orderId]
+);
 
         await client.query(
             `INSERT INTO order_status_history (

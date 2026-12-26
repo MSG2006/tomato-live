@@ -2,6 +2,7 @@ const express = require("express");
 const AppError = require("./utils/AppError");
 const evalRoutes = require("./modules/eval/eval.routes");
 const orderRoutes = require("./modules/orders/order.routes");
+const paymentWebhook = require("./modules/payments/webhook");
 const {
     authenticate,
     authorize
@@ -24,6 +25,7 @@ app.use(
     })
 );
 app.use("/api/orders", orderRoutes);
+app.post("/api/payments/webhook", paymentWebhook);
 // Root endpoint
 app.get("/", (req, res) => {
     res.status(200).json({
