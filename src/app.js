@@ -1,7 +1,7 @@
 const express = require("express");
-
+const AppError = require("./utils/AppError");
 const evalRoutes = require("./modules/eval/eval.routes");
-
+const orderRoutes = require("./modules/orders/order.routes");
 const {
     authenticate,
     authorize
@@ -23,7 +23,7 @@ app.use(
         }
     })
 );
-
+app.use("/api/orders", orderRoutes);
 // Root endpoint
 app.get("/", (req, res) => {
     res.status(200).json({
@@ -81,6 +81,17 @@ app.use((req, res) => {
 
 // Centralized error handling
 app.use((err, req, res, next) => {
+
+        if (err instanceof AppError) {
+        return res.status(err.statusCode).json({
+            success: false,
+            error: {
+                code: err.code,
+                message: err.message
+            }
+        });
+    }
+
     if (err.type === "entity.parse.failed") {
         return res.status(400).json({
             success: false,
