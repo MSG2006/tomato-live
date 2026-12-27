@@ -43,7 +43,9 @@ const limit = (max, byUser = false) => rateLimit({
 app.post("/api/support/ask",authenticate,authorize("customer","admin"),limit(30,true),ask);
 
 // Root endpoint
+app.get("/tracker", (req,res) => res.sendFile(__dirname + "/tracker.html"));
 app.get("/", (req, res) => {
+    if (req.accepts(["json", "html"]) === "html") return res.sendFile(__dirname + "/tracker.html");
     res.status(200).json({
         name: "Tomato Live",
         description: "Order dispatch and live tracking backend",
