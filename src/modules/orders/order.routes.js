@@ -22,6 +22,7 @@ const AppError = require("../../utils/AppError");
 const router = express.Router();
 
 router.use(authenticate);
+router.get("/:id/track", authorize("customer","admin"), require("../tracking/live").track);
 
 // Create order
 router.post(

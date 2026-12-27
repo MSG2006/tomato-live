@@ -12,6 +12,7 @@ const {
 const app = express();
 
 app.disable("x-powered-by");
+if (process.env.TRUST_PROXY_HOPS === "1") app.set("trust proxy",1);
 
 // Parse JSON request bodies
 app.use(
@@ -25,13 +26,28 @@ app.use(
     })
 );
 app.use("/api/orders", orderRoutes);
+app.use("/api/riders", require("./modules/riders/rider.routes"));
 app.post("/api/payments/webhook", paymentWebhook);
+const {rateLimit} = require("express-rate-limit");
+const {ask} = require("./modules/support/ask");
+const swagger = require("swagger-ui-express");
+const spec = require("./openapi");
+app.get("/openapi.json", (req,res) => res.json(spec));
+app.use("/docs", swagger.serve, swagger.setup(spec));
+
+const limit = (max, byUser = false) => rateLimit({
+    windowMs: 60000, limit: max, standardHeaders: true, legacyHeaders: false,
+    ...(byUser && {keyGenerator: req => req.user.id}),
+    message: {success:false, error:{code:"RATE_LIMITED",message:"Retry in a minute"}}
+});
+app.post("/api/support/ask",authenticate,authorize("customer","admin"),limit(30,true),ask);
+
 // Root endpoint
 app.get("/", (req, res) => {
     res.status(200).json({
         name: "Tomato Live",
         description: "Order dispatch and live tracking backend",
-        version: "1.0.0",
+        version: "1.0.0", docs: "/docs",
         status: "running"
     });
 });
@@ -47,7 +63,7 @@ app.get("/health", (req, res) => {
 });
 
 // Evaluation routes
-app.use("/api/eval", evalRoutes);
+app.use("/api/eval", limit(120), evalRoutes);
 
 // Verify authenticated user
 app.get("/api/auth/me", authenticate, (req, res) => {
@@ -84,7 +100,7 @@ app.use((req, res) => {
 // Centralized error handling
 app.use((err, req, res, next) => {
 
-        if (err instanceof AppError) {
+    if (err instanceof AppError) {
         return res.status(err.statusCode).json({
             success: false,
             error: {

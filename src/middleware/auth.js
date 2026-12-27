@@ -20,7 +20,7 @@ function authenticate(req, res, next) {
 
         req.user = {
             id: decoded.sub,
-            role: decoded.role
+            role: decoded.role, expires: decoded.exp * 1000
         };
 
         next();

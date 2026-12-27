@@ -10,10 +10,13 @@ const {
 const PORT = Number(process.env.PORT) || 5000;
 
 let server;
+let stopDispatch;
 
 async function startServer() {
     try {
+        await require("./config/setup")();
         await testDatabaseConnection();
+        stopDispatch = require("./workers/dispatch").startDispatch();
 
         server = app.listen(PORT, "0.0.0.0", () => {
             console.log("--------------------------------");
@@ -34,6 +37,8 @@ async function startServer() {
 }
 
 function shutdown(signal) {
+    stopDispatch?.();
+    require("./modules/tracking/live").closeStreams();
     console.log(`${signal} received. Closing server...`);
 
     if (!server) {
